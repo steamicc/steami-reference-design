@@ -1,0 +1,3 @@
+Layer Pairs Export File for PCB: STE01-Carte_Education-VerA.PcbDoc
+LayersSetName=Top_Bot_Thru_Holes|DrillFile=ste01-carte_education-vera-roundholes.txt|DrillLayers=gtl,g1,g2,gbl
+LayersSetName=Top_Bot_Slot_Holes|DrillFile=ste01-carte_education-vera-slotholes.txt|DrillLayers=gtl,g1,g2,gbl

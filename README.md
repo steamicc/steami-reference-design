@@ -42,15 +42,25 @@ The STeaMi board was developed as part of the **I-NOVMICRO** project ([Learn mor
 
 ## Board revisions
 
-The board has gone through several revisions (the "Ind." field of the schematic title block). Only the **V1c** board (revision C) is deployed.
+The board has gone through several revisions (the "IND" field of the title block). Only the **V1c** board (revision C) is deployed.
+
+The history below is the revision table of the latest assembly drawing (`V1c-IndC/Assembly/STE01-CarteEducation-Assemblage-VerC.PDF`), which lists every revision, including those without a published file set. The schematic title blocks give slightly different dates for some revisions (A: 2021-08-19, B: 2024-02-06).
 
 | Board | Revision | Date | Changes (from the title block) | Files |
 |---|---|---|---|---|
-| V1a | A | 2021-08-19 | Creation | [`V1a-IndA/`](V1a-IndA/) |
-| V1a | A1 | 2022-02-02 | Update Power JACDAC | [`V1a-IndA/`](V1a-IndA/) |
-| — | B | 2024-02-06 | Update I2C1, USART1, RST, SPI1 | no file set |
-| V1b | B1 | 2024-06-27 | R14 R15 4.7K, add R110 | root folders: `Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/` |
-| V1c | C | 2025-07-17 | Update Display, J4, J3, USB-C | [`V1c-IndC/`](V1c-IndC/) |
+| V1a | A | 2021-12-16 | Creation | [`V1a-IndA/`](V1a-IndA/) |
+| V1a | A1 | 2022-02-01 | Update Power JACDAC | [`V1a-IndA/`](V1a-IndA/) (schematic only) |
+| — | A2 | 2023-03-31 | Update LED5, Polygon, StackLayer | no file set |
+| — | B | 2023-02-12 | I2C bus, F103 -> I2C1 & SPI2, RESET | no file set |
+| V1b | B1 | 2024-06-27 | Add R110, R14 R15 4.7K | root folders: `Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/` |
+| — | B2 | 2024-10-22 | Update impedance & gold fingers | no file set |
+| V1c | C | 2025-07-17 | Update USB-C, Display, J3, J4 | [`V1c-IndC/`](V1c-IndC/) |
+
+Notes on the files:
+
+- B1: the title block says "R14 R15 4.7K", but the B1 bill of materials puts R15 and R16 at 4.7K and keeps R14 at 1.6K.
+- A1: only the schematic exists; the V1a assembly drawing, 3D view, bill of materials and manufacturing files are revision A.
+- C: the pick and place file comes from the Altium variant "VerB_No_Bosh_sensor": U14 (BME280), LED1, R1, R80, C59 and C60 are in the bill of materials but not in the pick and place file. The revision C bill of materials was generated from the project "STE01-Carte_Education-VerB1.PrjPCB".
 
 The root folders hold the revision B1 (V1b) design, as first published; they are kept in place because other projects link to them.
 
@@ -60,9 +70,10 @@ Each revision folder contains:
 - `BOM/`: bill of materials;
 - `Assembly/`: assembly drawing;
 - `3D/`: 3D PDF of the board;
+- `Manufacturing/` (V1a only): Gerber, NC drill and pick and place files, exported from Altium;
 - `Pick and Place/` (V1c only): component positions, exported from Altium.
 
-For revision C, the schematic is the 2025-07-17 export; an export dated 2025-09-22, with the same content and a slightly different layout, is not included.
+For revision C, the schematic is the 2025-07-17 export; an export dated 2025-09-22, with the same content and a slightly different layout, is not included. The Gerber and Altium sources of revision C are not published yet.
 
 ## Repository Contents
 - **Electronics Design Files:** Schematics, PCB layout files, and BOM.
