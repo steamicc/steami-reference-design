@@ -40,6 +40,30 @@ This board is an essential tool for educators aiming to explore STEAM (Science, 
 ## Project Background
 The STeaMi board was developed as part of the **I-NOVMICRO** project ([Learn more](https://campus-industriefutur-sud.com/i-novmicro/)) and the **MAGNETICS** project ([Learn more](https://www.magnetics.edu-up.fr/)). These initiatives aim to advance innovative tools for education and training.
 
+## Board revisions
+
+The board has gone through several revisions (the "Ind." field of the schematic title block). Only the **V1c** board (revision C) is deployed.
+
+| Board | Revision | Date | Changes (from the title block) | Files |
+|---|---|---|---|---|
+| V1a | A | 2021-08-19 | Creation | [`V1a-IndA/`](V1a-IndA/) |
+| V1a | A1 | 2022-02-02 | Update Power JACDAC | [`V1a-IndA/`](V1a-IndA/) |
+| — | B | 2024-02-06 | Update I2C1, USART1, RST, SPI1 | no file set |
+| V1b | B1 | 2024-06-27 | R14 R15 4.7K, add R110 | root folders: `Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/` |
+| V1c | C | 2025-07-17 | Update Display, J4, J3, USB-C | [`V1c-IndC/`](V1c-IndC/) |
+
+The root folders hold the revision B1 (V1b) design, as first published; they are kept in place because other projects link to them.
+
+Each revision folder contains:
+
+- `Schematic/`: schematic PDF (for V1a, both revisions A and A1);
+- `BOM/`: bill of materials;
+- `Assembly/`: assembly drawing;
+- `3D/`: 3D PDF of the board;
+- `Pick and Place/` (V1c only): component positions, exported from Altium.
+
+For revision C, the schematic is the 2025-07-17 export; an export dated 2025-09-22, with the same content and a slightly different layout, is not included.
+
 ## Repository Contents
 - **Electronics Design Files:** Schematics, PCB layout files, and BOM.
 - **Mechanical Design Files:** CAD models for the enclosure and mounting options.
