@@ -70,6 +70,9 @@ ALTIUM_KNOWN_PATHS = {
 
 MAX_SIZE = 50 * 1024 * 1024
 
+# This script names the patterns it looks for.
+SELF = PurePosixPath(Path(__file__).resolve().relative_to(ROOT)).as_posix()
+
 
 def tracked_files():
     out = subprocess.run(
@@ -86,7 +89,7 @@ def is_text(data):
 
 def check_internal_paths(name, data, errors):
     altium = PurePosixPath(name).suffix.lower() in ALTIUM_SUFFIXES
-    if not is_text(data) and not altium:
+    if name == SELF or (not is_text(data) and not altium):
         return
     if name in ALTIUM_KNOWN_PATHS:
         if not any(pattern.search(data) for pattern in INTERNAL_PATHS.values()):
