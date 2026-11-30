@@ -53,7 +53,9 @@ The STeaMi board was developed as part of the **I-NOVMICRO** project ([Learn mor
 3. Open the design files using your preferred CAD and PCB design tools.
 
 ## License
-All resources in this repository are released under an open license and are protected under the stewardship of the **STeaMi Foundation**. See the `LICENSE` file for more details.
+All resources in this repository are released under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`), like the STeaMi libraries, and are protected under the stewardship of the **STeaMi Foundation**. See the `LICENSE` file for the full text.
+
+Versions published before this change were released under the BSD 2-Clause License; copies taken from them keep that license.
 
 ## Contributions
 We welcome contributions to enhance the STeaMi board. Whether you’re fixing a bug, adding a feature, or improving documentation, feel free to submit a pull request.
