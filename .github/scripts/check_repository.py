@@ -4,7 +4,8 @@
 
 Fails when a tracked file:
 
-1. contains a path to an internal server or drive (K_drive, D:\\, E:\\Projet).
+1. contains a path to an internal server or a local drive (K_drive, C:\\, D:\\,
+   E:\\Projet).
    Text files are always checked (git's rule: no NUL byte in the first 8000 bytes).
    Altium binaries keep their records in plain text, so they are checked too,
    except the known files listed in ALTIUM_KNOWN_PATHS. Other binaries (PDF, xls)
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 INTERNAL_PATHS = {
     "K_drive": re.compile(rb"K_drive", re.IGNORECASE),
+    "C:\\": re.compile(rb"C:\\"),
     "D:\\": re.compile(rb"D:\\"),
     "E:\\Projet": re.compile(rb"E:\\Projet"),
 }
