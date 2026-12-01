@@ -71,7 +71,13 @@ Each revision folder contains:
 - `Assembly/`: assembly drawing;
 - `3D/`: 3D PDF of the board;
 - `Manufacturing/` (V1a only): Gerber, NC drill and pick and place files, exported from Altium;
-- `Pick and Place/` (V1c only): component positions, exported from Altium.
+- `Pick and Place/` (V1c only): component positions, exported from Altium;
+- `STEP/` (V1c only): STEP 3D model of the assembled board.
+
+STEP 3D models of the assembled board:
+
+- C: [`V1c-IndC/STEP/STE01-Carte_Education-VerC.step`](V1c-IndC/STEP/STE01-Carte_Education-VerC.step), delivered by the board designer on 2025-09-12 (exported through Autodesk Translation Framework). It has the BME280 and none of the WSEN or APDS-9960 sensors.
+- B1: [`STEP/STeaMi-VerB1.step`](STEP/STeaMi-VerB1.step) is not an original design file: its header says it was exported from KiCad (Pcbnew) on 2026-10-23, and how the B1 design was brought into KiCad is not documented. It has the WSEN-PADS, WSEN-HIDS and APDS-9960 sensors of the V1b. Check any dimension against the Altium sources or the assembly drawing.
 
 For revision C, the schematic is the 2025-07-17 export; an export dated 2025-09-22, with the same content and a slightly different layout, is not included. The Gerber and Altium sources of revision C are not published yet.
 
