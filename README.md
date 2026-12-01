@@ -52,7 +52,7 @@ The history below is the revision table of the latest assembly drawing (`V1c-Ind
 | V1a | A1 | 2022-02-01 | Update Power JACDAC | [`V1a-IndA/`](V1a-IndA/) (schematic only) |
 | — | A2 | 2023-03-31 | Update LED5, Polygon, StackLayer | no file set |
 | — | B | 2023-02-12 | I2C bus, F103 -> I2C1 & SPI2, RESET | no file set |
-| V1b | B1 | 2024-06-27 | Add R110, R14 R15 4.7K | root folders: `Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/` |
+| V1b | B1 | 2024-06-27 | Add R110, R14 R15 4.7K | [`V1b-IndB1/`](V1b-IndB1/) |
 | — | B2 | 2024-10-22 | Update impedance & gold fingers | no file set |
 | V1c | C | 2025-07-17 | Update USB-C, Display, J3, J4 | [`V1c-IndC/`](V1c-IndC/) |
 
@@ -62,7 +62,7 @@ Notes on the files:
 - A1: only the schematic exists; the V1a assembly drawing, 3D view, bill of materials and manufacturing files are revision A.
 - C: the pick and place file comes from the Altium variant "VerB_No_Bosh_sensor": U14 (BME280), LED1, R1, R80, C59 and C60 are in the bill of materials but not in the pick and place file. The revision C bill of materials was generated from the project "STE01-Carte_Education-VerB1.PrjPCB".
 
-The root folders hold the revision B1 (V1b) design, as first published; they are kept in place because other projects link to them.
+Until 2026-12-01, the revision B1 files were in the root folders (`Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/`); they moved to `V1b-IndB1/`, and links to the old paths no longer work.
 
 Each revision folder contains:
 
@@ -70,14 +70,15 @@ Each revision folder contains:
 - `BOM/`: bill of materials;
 - `Assembly/`: assembly drawing;
 - `3D/`: 3D PDF of the board;
-- `Manufacturing/` (V1a only): Gerber, NC drill and pick and place files, exported from Altium;
+- `Manufacturing/` (V1a and V1b): Gerber, NC drill and pick and place files, exported from Altium;
 - `Pick and Place/` (V1c only): component positions, exported from Altium;
-- `STEP/` (V1c only): STEP 3D model of the assembled board.
+- `STEP/` (V1b and V1c): STEP 3D model of the assembled board;
+- `Altium/` (V1b only): Altium sources of the board.
 
 STEP 3D models of the assembled board:
 
 - C: [`V1c-IndC/STEP/STE01-Carte_Education-VerC.step`](V1c-IndC/STEP/STE01-Carte_Education-VerC.step), delivered by the board designer on 2025-09-12 (exported through Autodesk Translation Framework). It has the BME280 and none of the WSEN or APDS-9960 sensors.
-- B1: [`STEP/STeaMi-VerB1.step`](STEP/STeaMi-VerB1.step) is not an original design file: its header says it was exported from KiCad (Pcbnew) on 2026-10-23, and how the B1 design was brought into KiCad is not documented. It has the WSEN-PADS, WSEN-HIDS and APDS-9960 sensors of the V1b. Check any dimension against the Altium sources or the assembly drawing.
+- B1: [`V1b-IndB1/STEP/STeaMi-VerB1.step`](V1b-IndB1/STEP/STeaMi-VerB1.step) is not an original design file: its header says it was exported from KiCad (Pcbnew) on 2026-10-23, and how the B1 design was brought into KiCad is not documented. It has the WSEN-PADS, WSEN-HIDS and APDS-9960 sensors of the V1b. Check any dimension against the Altium sources or the assembly drawing.
 
 For revision C, the schematic is the 2025-07-17 export; an export dated 2025-09-22, with the same content and a slightly different layout, is not included. The Gerber and Altium sources of revision C are not published yet.
 
