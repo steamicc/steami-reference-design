@@ -22,7 +22,10 @@ Fails when a tracked file:
    be followed by a folder name, a separator and a name. A server path must open a
    value too. Folder names must be mostly ASCII letters and digits, or, in an
    opened drive path, letters only ("D:\\Été\\"): the lone "L:\\" or "S:\\" and the
-   like that font, image or compressed streams hold by chance do not match;
+   like that font, image or compressed streams hold by chance do not match.
+   Known limit: a source-code string that escapes its backslashes after an
+   opening (for example "\\\\tfoo\\\\bar\\\\") reads as a server path; no tracked
+   file holds one today, so such a file would need its own exception;
 2. is larger than 50 MB;
 3. looks like an extraction made while reading the files (bom.csv, a lowercase
    .txt outside a "Pick and Place" folder, a p*.png page render);
