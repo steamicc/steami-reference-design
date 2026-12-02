@@ -6,7 +6,8 @@ Fails when a tracked file:
 
 1. contains a path to an internal server, a local drive or a user folder
    (INTERNAL_PATHS: K_drive, E:\\Projet, a drive letter followed by a folder name,
-   with "\\", "\\\\" or "/", and Users/<name>/Downloads, Documents or Desktop),
+   with "\\", "\\\\" or "/", a server path \\\\server\\share, and
+   Users/<name>/Downloads, Documents or Desktop),
    written in ASCII, Latin-1, UTF-8 or UTF-16LE (as Altium stores some strings),
    accented folder names included.
    Text files are always checked (git's rule: no NUL byte in the first 8000 bytes).
@@ -15,12 +16,13 @@ Fails when a tracked file:
    along with any data after it, and then the whole file, whose free sectors and
    sector ends may keep old records. Other binaries (PDF, xls) are skipped: their
    compressed streams could match by chance.
-   A drive path must open a value (after "=", "|", a quote, a bracket, a space or
-   at a string start) and go on with a folder name and a separator, or with a word
-   that closes the value; elsewhere, an upper-case drive letter must be followed by
-   a folder name, a separator and a name. Folder names must be mostly ASCII letters
-   and digits: the lone "L:\\" or "S:\\" and the like that font, image or compressed
-   streams hold by chance do not match;
+   A drive path must open a value (after "=", "|", a quote, a bracket, a space, a
+   tab or at a line or string start) and go on with a folder name and a separator,
+   or with a word that closes the value; elsewhere, an upper-case drive letter must
+   be followed by a folder name, a separator and a name. A server path must open a
+   value too. Folder names must be mostly ASCII letters and digits, or, in an
+   opened drive path, letters only ("D:\\Été\\"): the lone "L:\\" or "S:\\" and the
+   like that font, image or compressed streams hold by chance do not match;
 2. is larger than 50 MB;
 3. looks like an extraction made while reading the files (bom.csv, a lowercase
    .txt outside a "Pick and Place" folder, a p*.png page render);
@@ -78,6 +80,17 @@ INTERNAL_PATHS = {
         + _CLOSE
         + r")"
     ),
+    # A server name is not an escaped character code (PDF text: \\u00E9l\\u00E9ment).
+    "server path": re.compile(
+        _OPEN
+        + r"\\\\(?:\\\\)?(?![Uu][0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2})"
+        + r"[A-Za-z0-9][A-Za-z0-9.-]{0,62}\\{1,2}"
+        + _NAME
+        + r"{1,80}"
+        + r"(?:\\|"
+        + _CLOSE
+        + r")"
+    ),
     "user folder": re.compile(
         r"Users" + _SEP + _NAME + r"{1,64}" + _SEP + r"(?:Downloads|Documents|Desktop)",
         re.IGNORECASE,
@@ -89,13 +102,13 @@ INTERNAL_PATHS = {
 # decoded with its context and the patterns are matched from there.
 _STARTS = (
     (
-        re.compile(rb"(?i:k_drive|users[\\/])|[A-Za-z]:[\\/]"),
+        re.compile(rb"(?i:k_drive|users[\\/])|[A-Za-z]:[\\/]|\\\\"),
         1,
     ),
     (
         re.compile(
             rb"(?i:k\x00_\x00d\x00r\x00i\x00v\x00e\x00|u\x00s\x00e\x00r\x00s\x00[\\/]\x00)"
-            rb"|[A-Za-z]\x00:\x00[\\/]\x00"
+            rb"|[A-Za-z]\x00:\x00[\\/]\x00|\\\x00\\\x00"
         ),
         2,
     ),
@@ -161,7 +174,8 @@ def _decode(data, start, width):
     # A string starts after a NUL (and in UTF-16LE after anything else).
     if not before or before == "\x00" or (width == 2 and not before.isprintable()):
         before = "\n"
-    elif not before.isprintable():
+    elif not before.isprintable() and before not in "\t\n\r":
+        # Tabs and line ends stay: they open a value like a space does.
         before = "\x01"
     for index, char in enumerate(text):
         if not (char.isprintable() or char in "\t\n\r") or char == "\ufffd":
@@ -171,22 +185,26 @@ def _decode(data, start, width):
 
 
 def _plausible(label, path):
-    """Tell whether a drive path is made of names, not of random bytes.
+    """Tell whether a drive or server path is made of names, not of random bytes.
 
     In a folder name, the ASCII letters and digits must outnumber the other
-    characters (accented letters), the first folder of an unopened drive path
-    ("drive path") has at least three of them, and a folder that closes a value has
-    at least three ASCII letters. Binary data (fonts, images, compressed bytes)
-    holds a drive letter, a colon and a separator by chance, but rarely followed by
-    such names.
+    characters (accented letters), except, in an opened drive path ("drive
+    folder"), a name made of letters only with an ASCII one ("D:\\Été\\"). The
+    first folder of an unopened drive path ("drive path") has at least three ASCII
+    letters and digits, and a folder that closes a value at least three ASCII
+    letters. Binary data (fonts, images, compressed bytes) holds a drive letter, a
+    colon and a separator by chance, but rarely followed by such names.
     """
-    if not label.startswith("drive"):
+    if not label.startswith(("drive", "server")):
         return True
     names = [name for name in re.split(r"[\\/]+", path[2:]) if name]
     for name in names:
         ascii_alnum = sum(char.isascii() and char.isalnum() for char in name)
-        if ascii_alnum <= sum(not char.isascii() for char in name):
-            return False
+        if ascii_alnum > sum(not char.isascii() for char in name):
+            continue
+        if label == "drive folder" and name.isalpha() and ascii_alnum:
+            continue
+        return False
     if label == "drive path":
         return sum(char.isascii() and char.isalnum() for char in names[0]) >= 3
     if path[-1] not in "\\/":

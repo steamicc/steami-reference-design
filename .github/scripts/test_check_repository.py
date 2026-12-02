@@ -85,14 +85,49 @@ class FindInternalPaths(unittest.TestCase):
         self.assertEqual(labels(b"'C:\\a\\b.lib'"), ["drive folder"])
         self.assertEqual(labels(b"|FILE=C:\\a\\b.lib|"), ["drive folder"])
 
+    def test_drive_folder_at_a_line_start(self):
+        self.assertEqual(labels(b"abc\nK:\\Serveur\n"), ["drive folder"])
+
+    def test_one_letter_folder_at_a_line_start(self):
+        self.assertEqual(labels(b"abc\nC:\\a\\b.lib\n"), ["drive folder"])
+
+    def test_drive_folder_after_a_tab(self):
+        self.assertEqual(labels(b"abc\tK:\\Serveur\n"), ["drive folder"])
+
+    def test_drive_folder_at_a_crlf_line_start(self):
+        self.assertEqual(labels(b"abc\r\nK:\\Serveur\r\n"), ["drive folder"])
+
     def test_server_folder(self):
-        self.assertEqual(labels(b"\\\\srv\\k_drive\\lib"), ["K_drive"])
+        found = labels(b"\\\\srv\\k_drive\\lib")
+        self.assertEqual(found, ["server path", "K_drive"])
+
+    def test_server_path(self):
+        value = "|FILE=\\\\serveur\\partage\\x.SchDot|"
+        for encoding in ("latin-1", "utf-16-le"):
+            with self.subTest(encoding=encoding):
+                self.assertEqual(labels(value.encode(encoding)), ["server path"])
+
+    def test_server_path_at_a_line_start(self):
+        self.assertEqual(labels(b"abc\n\\\\192.168.1.10\\Lib\n"), ["server path"])
+
+    def test_escaped_server_path(self):
+        # STEP strings escape the backslash.
+        self.assertEqual(labels(b"'\\\\\\\\srv\\\\share\\\\x.step'"), ["server path"])
+
+    def test_short_accented_folder(self):
+        value = "|FILE=D:\\Été\\x.lib|"
+        for encoding in ("latin-1", "utf-8", "utf-16-le"):
+            with self.subTest(encoding=encoding):
+                self.assertEqual(labels(value.encode(encoding)), ["drive folder"])
 
     def test_neutral_values_pass(self):
         self.assertEqual(labels(b"|SOURCEFOOTPRINTLIBRARY=.\\\\.\\.\\RES.PcbLib|"), [])
         self.assertEqual(labels(b"'./sbdhjk/APTD1608LZGCK-G.step'"), [])
         self.assertEqual(labels(b"|TIME=12:30:00|TEXT=Ratio 1:2/3|"), [])
         self.assertEqual(labels(b"see https://www.steami.cc/docs/x"), [])
+        self.assertEqual(labels(b"'.\\\\lib\\\\x.step' \\\\.\\pipe\\x"), [])
+        # Escaped character codes in PDF text.
+        self.assertEqual(labels(b"(\\\\u00C9l\\\\u00E9ment 1 Bit\\\\"), [])
 
     def test_lone_drive_letters_pass(self):
         # Byte runs that EmbeddedFonts6/Data holds by chance.
