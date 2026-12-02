@@ -5,11 +5,11 @@
 Fails when a tracked file:
 
 1. contains a path to an internal server or a local drive (K_drive, C:\\, D:\\,
-   E:\\Projet).
+   E:\\).
    Text files are always checked (git's rule: no NUL byte in the first 8000 bytes).
-   Altium binaries keep their records in plain text, so they are checked too,
-   except the known files listed in ALTIUM_KNOWN_PATHS. Other binaries (PDF, xls)
-   are skipped: their compressed streams match these patterns by chance;
+   Altium binaries keep their records in plain text, so they are checked too.
+   Other binaries (PDF, xls) are skipped: their compressed streams match these
+   patterns by chance;
 2. is larger than 50 MB;
 3. looks like an extraction made while reading the files (bom.csv, a lowercase
    .txt outside a "Pick and Place" folder, a p*.png page render);
@@ -33,7 +33,7 @@ INTERNAL_PATHS = {
     "K_drive": re.compile(rb"K_drive", re.IGNORECASE),
     "C:\\": re.compile(rb"C:\\"),
     "D:\\": re.compile(rb"D:\\"),
-    "E:\\Projet": re.compile(rb"E:\\Projet"),
+    "E:\\": re.compile(rb"E:\\"),
 }
 
 ALTIUM_SUFFIXES = {
@@ -44,30 +44,6 @@ ALTIUM_SUFFIXES = {
     ".intlib",
     ".prjpcb",
     ".outjob",
-}
-
-# Altium binaries published with the B1 design, which still hold the paths of the
-# design office (K_drive library and server paths, "E:\Projet Smartembed" sheet
-# template). Rewriting them would need Altium; their content is reviewed, and a new
-# or modified Altium file must not add to this list without the same review.
-ALTIUM_KNOWN_PATHS = {
-    "V1b-IndB1/Altium/STeaMi-FP1-Batterie.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP10-Sortie_Audio.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP11-Port_JTAG.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP12-Capteur_interne.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP13-Port_Specifique.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP14-Microcontroleur_interface.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP15-Memoire_flash.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP2-Chargeur_de_batterie.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP3-Jauge_Batterie.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP4-Alimentation.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP5-Microphone.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP6-Microcontroleur.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP7-Port_extention.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP8-Display_et_LED_statuts.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-FP9-Bouton_de_controle.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-VerA.SchDoc",
-    "V1b-IndB1/Altium/STeaMi-VerB1.PcbDoc",
 }
 
 MAX_SIZE = 50 * 1024 * 1024
@@ -92,12 +68,6 @@ def is_text(data):
 def check_internal_paths(name, data, errors):
     altium = PurePosixPath(name).suffix.lower() in ALTIUM_SUFFIXES
     if name == SELF or (not is_text(data) and not altium):
-        return
-    if name in ALTIUM_KNOWN_PATHS:
-        if not any(pattern.search(data) for pattern in INTERNAL_PATHS.values()):
-            errors.append(
-                f"{name}: no internal path left, remove it from ALTIUM_KNOWN_PATHS"
-            )
         return
     for label, pattern in INTERNAL_PATHS.items():
         match = pattern.search(data)
@@ -151,9 +121,6 @@ def main():
         check_internal_paths(name, path.read_bytes(), errors)
         check_extraction(name, errors)
     check_readme_links(errors)
-    unknown = sorted(n for n in ALTIUM_KNOWN_PATHS if not (ROOT / n).is_file())
-    for name in unknown:
-        errors.append(f"{name}: listed in ALTIUM_KNOWN_PATHS but not tracked any more")
 
     for error in errors:
         print(f"::error::{error}" if "GITHUB_ACTIONS" in os.environ else error)

@@ -60,6 +60,7 @@ Notes on the files:
 
 - B1: the title block says "R14 R15 4.7K", but the B1 bill of materials puts R15 and R16 at 4.7K and keeps R14 at 1.6K.
 - A1: only the schematic exists; the V1a assembly drawing, 3D view, bill of materials and manufacturing files are revision A.
+- B1 Altium sources: the paths of the design office's local libraries, sheet template and images were replaced by relative paths of the same length (`.\.\…\RES.PcbLib`); only the file name at the end is kept. Altium does not find these files, as it did not find the original paths outside the design office. The 3D models embedded in the PCB still carry, in their compressed STEP header, the download path they were imported from.
 - C: the pick and place file comes from the Altium variant "VerB_No_Bosh_sensor": U14 (BME280), LED1, R1, R80, C59 and C60 are in the bill of materials but not in the pick and place file. The revision C bill of materials was generated from the project "STE01-Carte_Education-VerB1.PrjPCB".
 
 Until 2026-12-01, the revision B1 files were in the root folders (`Altium/`, `PDF/`, `Manufacturing/`, `STEP/`, `3D/`); they moved to `V1b-IndB1/`, and links to the old paths no longer work.
