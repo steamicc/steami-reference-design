@@ -5,17 +5,22 @@
 Fails when a tracked file:
 
 1. contains a path to an internal server, a local drive or a user folder
-   (INTERNAL_PATHS: K_drive, a drive letter followed by a folder name, with "\\",
-   "\\\\" or "/", and Users/<name>/Downloads, Documents or Desktop), written in
-   ASCII, UTF-8 or UTF-16LE (as Altium stores some strings).
+   (INTERNAL_PATHS: K_drive, E:\\Projet, a drive letter followed by a folder name,
+   with "\\", "\\\\" or "/", and Users/<name>/Downloads, Documents or Desktop),
+   written in ASCII, Latin-1, UTF-8 or UTF-16LE (as Altium stores some strings),
+   accented folder names included.
    Text files are always checked (git's rule: no NUL byte in the first 8000 bytes).
-   Altium binaries are compound (OLE) files: every stream is checked, and a
-   zlib-compressed stream (the STEP models embedded in a PCB) is checked once
-   decompressed. Other binaries (PDF, xls) are skipped: their compressed streams
-   could match by chance.
-   The patterns are searched only inside runs of printable characters, and a drive
-   letter must be followed by a whole folder name and a second separator: the lone
-   "L:\\" or "S:\\" that font or image streams hold by chance do not match;
+   Altium binaries are compound (OLE) files: every stream is checked, a
+   zlib-compressed stream (the STEP models embedded in a PCB) once decompressed
+   along with any data after it, and then the whole file, whose free sectors and
+   sector ends may keep old records. Other binaries (PDF, xls) are skipped: their
+   compressed streams could match by chance.
+   A drive path must open a value (after "=", "|", a quote, a bracket, a space or
+   at a string start) and go on with a folder name and a separator, or with a word
+   that closes the value; elsewhere, an upper-case drive letter must be followed by
+   a folder name, a separator and a name. Folder names must be mostly ASCII letters
+   and digits: the lone "L:\\" or "S:\\" and the like that font, image or compressed
+   streams hold by chance do not match;
 2. is larger than 50 MB;
 3. looks like an extraction made while reading the files (bom.csv, a lowercase
    .txt outside a "Pick and Place" folder, a p*.png page render);
@@ -25,6 +30,7 @@ and when a relative link of README.md points to nothing.
 Run from anywhere: python3 .github/scripts/check_repository.py
 """
 
+import codecs
 import fnmatch
 import os
 import re
@@ -38,27 +44,72 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 
 _SEP = r"(?:\\{1,2}|/)"
+# A character of a file or folder name: printable ASCII but the characters that
+# Windows forbids in a name, or a letter of any alphabet (accented letters).
+_NAME = r"(?:[\x20\x21\x23-\x29\x2b-\x2e\x30-\x39\x3b\x3d\x40-\x5b\x5d-\x7b\x7d\x7e]|[^\W\d_])"
+# What opens a value (a line or string start is turned into "\n") and what closes
+# it (a string end, NUL or end of the data, is turned into "\x00").
+_OPEN = r"(?<=[=|'\"(\s])"
+_CLOSE = r"(?=[|'\")\x00\r\n])"
 INTERNAL_PATHS = {
     "K_drive": re.compile(r"K_drive", re.IGNORECASE),
+    "project folder": re.compile(r"(?<![A-Za-z0-9])E:" + _SEP + r"Projet"),
     "drive path": re.compile(
-        r"(?<![A-Za-z0-9])[A-Za-z]:" + _SEP + r"[^\\/:*?\"<>|\x00-\x1f]{2,}" + _SEP
+        r"(?<![A-Za-z0-9])[A-Z]:"
+        + _SEP
+        + _NAME
+        + r"{3,255}"
+        + _SEP
+        + r"(?="
+        + _NAME
+        + ")"
+    ),
+    "drive folder": re.compile(
+        _OPEN
+        + r"[A-Za-z]:"
+        + _SEP
+        + r"(?:"
+        + _NAME
+        + r"{1,255}"
+        + _SEP
+        + r"|[^\W\d_]"
+        + _NAME
+        + r"{2,254}"
+        + _CLOSE
+        + r")"
     ),
     "user folder": re.compile(
-        r"Users"
-        + _SEP
-        + r"[^\\/:*?\"<>|\x00-\x1f]{1,64}"
-        + _SEP
-        + r"(?:Downloads|Documents|Desktop)",
+        r"Users" + _SEP + _NAME + r"{1,64}" + _SEP + r"(?:Downloads|Documents|Desktop)",
         re.IGNORECASE,
     ),
 }
 
-# Runs of printable characters (tab, CR and LF included, as STEP files break long
-# strings), in one-byte encodings (ASCII, UTF-8, Latin-1) and in UTF-16LE.
-_RUNS = (
-    (re.compile(rb"[\t\n\r\x20-\x7e]{6,}"), "ascii"),
-    (re.compile(rb"(?:[\t\n\r\x20-\x7e]\x00){6,}"), "utf-16-le"),
+# Where a pattern can start: K_drive, Users and a separator, or a drive letter, a
+# colon and a separator, in one-byte encodings and in UTF-16LE. Each start is then
+# decoded with its context and the patterns are matched from there.
+_STARTS = (
+    (
+        re.compile(rb"(?i:k_drive|users[\\/])|[A-Za-z]:[\\/]"),
+        1,
+    ),
+    (
+        re.compile(
+            rb"(?i:k\x00_\x00d\x00r\x00i\x00v\x00e\x00|u\x00s\x00e\x00r\x00s\x00[\\/]\x00)"
+            rb"|[A-Za-z]\x00:\x00[\\/]\x00"
+        ),
+        2,
+    ),
 )
+_WINDOW = 512
+
+
+def _latin1_fallback(error):
+    """Decode a byte that is not UTF-8 as Latin-1 (single-byte Windows text)."""
+    byte = error.object[error.start : error.start + 1]
+    return byte.decode("latin-1"), error.start + 1
+
+
+codecs.register_error("check_repository.latin-1", _latin1_fallback)
 
 ALTIUM_SUFFIXES = {
     ".schdoc",
@@ -93,18 +144,67 @@ def is_text(data):
     return b"\0" not in data[:8000]
 
 
+def _decode(data, start, width):
+    """Return the character before data[start], then the text that starts there.
+
+    The text stops at the first character that cannot be part of a path; a string
+    end (NUL or the end of the data) is kept as "\x00", and the start of a line or
+    string as "\n" before it.
+    """
+    end = start + _WINDOW * width
+    if width == 1:
+        text = data[start:end].decode("utf-8", "check_repository.latin-1")
+        before = data[start - 1 : start].decode("latin-1") if start else ""
+    else:
+        text = data[start : end - (end - start) % 2].decode("utf-16-le", "replace")
+        before = data[start - 2 : start].decode("utf-16-le", "replace") if start else ""
+    # A string starts after a NUL (and in UTF-16LE after anything else).
+    if not before or before == "\x00" or (width == 2 and not before.isprintable()):
+        before = "\n"
+    elif not before.isprintable():
+        before = "\x01"
+    for index, char in enumerate(text):
+        if not (char.isprintable() or char in "\t\n\r") or char == "\ufffd":
+            closed = char == "\x00" or width == 2
+            return before + text[:index] + ("\x00" if closed else "\x01")
+    return before + text + ("\x00" if end >= len(data) else "\x01")
+
+
+def _plausible(label, path):
+    """Tell whether a drive path is made of names, not of random bytes.
+
+    In a folder name, the ASCII letters and digits must outnumber the other
+    characters (accented letters), the first folder of an unopened drive path
+    ("drive path") has at least three of them, and a folder that closes a value has
+    at least three ASCII letters. Binary data (fonts, images, compressed bytes)
+    holds a drive letter, a colon and a separator by chance, but rarely followed by
+    such names.
+    """
+    if not label.startswith("drive"):
+        return True
+    names = [name for name in re.split(r"[\\/]+", path[2:]) if name]
+    for name in names:
+        ascii_alnum = sum(char.isascii() and char.isalnum() for char in name)
+        if ascii_alnum <= sum(not char.isascii() for char in name):
+            return False
+    if label == "drive path":
+        return sum(char.isascii() and char.isalnum() for char in names[0]) >= 3
+    if path[-1] not in "\\/":
+        # A folder that closes the value: a word of at least three letters.
+        return sum(char.isascii() and char.isalpha() for char in names[-1]) >= 3
+    return True
+
+
 def find_internal_paths(data):
     """Return (label, offset, text) for each internal path found in data."""
     found = []
-    for runs, encoding in _RUNS:
-        for run in runs.finditer(data):
-            text = run.group().decode(encoding)
+    for starts, width in _STARTS:
+        for start in starts.finditer(data):
+            text = _decode(data, start.start(), width)
             for label, pattern in INTERNAL_PATHS.items():
-                for match in pattern.finditer(text):
-                    width = 2 if encoding == "utf-16-le" else 1
-                    found.append(
-                        (label, run.start() + width * match.start(), match.group())
-                    )
+                match = pattern.match(text, 1)
+                if match and _plausible(label, match.group()):
+                    found.append((label, start.start(), match.group()))
     return sorted(found, key=lambda hit: hit[1])
 
 
@@ -195,13 +295,16 @@ def ole_streams(data):
 
 
 def stream_contents(content):
-    """Yield what to search in a stream: its bytes, or its zlib-inflated bytes."""
+    """Yield what to search in a stream: its bytes, or its zlib-inflated bytes and
+    the data that follows the compressed data, if any."""
     if content[:1] == b"\x78":
         try:
             inflater = zlib.decompressobj()
             inflated = inflater.decompress(content, MAX_INFLATED)
             if inflater.eof:
                 yield inflated
+                if inflater.unused_data:
+                    yield inflater.unused_data
                 return
         except zlib.error:
             pass
@@ -222,15 +325,24 @@ def check_internal_paths(name, data, errors):
     try:
         streams = list(ole_streams(data))
     except ValueError:
-        streams = [("", data)]
+        streams = []
+    count = len(errors)
     for stream, content in streams:
         for searched in stream_contents(content):
             for label, offset, text in find_internal_paths(searched)[:1]:
-                where = f"stream {stream}, " if stream else ""
                 errors.append(
-                    f"{name} ({where}offset {offset}): internal path ({label}): "
-                    f"{text[:60]}"
+                    f"{name} (stream {stream}, offset {offset}): "
+                    f"internal path ({label}): {text[:60]}"
                 )
+    if len(errors) > count:
+        return
+    # The whole file: free sectors and the end of the last sector of a stream may
+    # keep old records that no stream shows any more (and a file that is not a
+    # compound file is searched as it is).
+    for label, offset, text in find_internal_paths(data)[:1]:
+        errors.append(
+            f"{name} (file, offset {offset}): internal path ({label}): {text[:60]}"
+        )
 
 
 def check_extraction(name, errors):
