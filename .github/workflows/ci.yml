@@ -13,9 +13,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Stable job name: it is the status check required by the repository rules.
-  check:
-    name: check
+  # Stable job names: `lint` and `tests` are the status checks required by the repository rules.
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15.2"
+
+      - name: Check internal paths, file sizes, extractions and README links
+        run: python .github/scripts/check_repository.py
+
+  tests:
+    name: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -31,6 +47,3 @@ jobs:
 
       - name: Test the repository checks
         run: python -m unittest discover -s .github/scripts
-
-      - name: Check internal paths, file sizes, extractions and README links
-        run: python .github/scripts/check_repository.py
