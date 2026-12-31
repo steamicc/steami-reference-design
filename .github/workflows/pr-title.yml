@@ -27,7 +27,7 @@ jobs:
         run: |
           regex='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()]+\))?: [^[:space:]].*$'
           if ! [[ "$PR_TITLE" =~ $regex ]]; then
-            echo "::error::Invalid pull request title: "$PR_TITLE". Expected form: type(scope): description"
+            echo "::error::Invalid pull request title: '$PR_TITLE'. Expected form: type(scope): description"
             exit 1
           fi
           echo "Valid title: $PR_TITLE"
